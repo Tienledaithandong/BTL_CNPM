@@ -413,12 +413,14 @@ function chargingPreview(tx: Tx, input: Input) {
   }));
   const suggestions = [];
   if (!choices.some(c => c.available)) {
+    // Gợi ý dùng trên trường chọn giờ theo phút, nên phải bắt đầu ở một phút trong tương lai.
+    const nextMinute = (Math.floor(tx.now / MINUTE) + 1) * MINUTE;
+    const earliest = Math.max(nextMinute, Math.ceil(Math.max(b.startAt, startAt) / MINUTE) * MINUTE);
+    const maxTicks = Math.min(48, Math.ceil((b.endAt - earliest) / (15 * MINUTE)));
     for (const p of points.filter(p => compatiblePoint(scope, p, s))) {
       const rates = [...new Set([Math.min(powerKW, p.ratedKW), Math.min(powerKW, p.ratedKW, 1)])];
       for (const rate of rates) {
         const duration = chargeEnergyAndDuration(vehicle.capacityKWh, currentPercent, targetPercent, rate).durationMinutes * MINUTE;
-        const earliest = Math.max(tx.now, b.startAt, startAt);
-        const maxTicks = Math.min(48, Math.ceil((b.endAt - earliest) / (15 * MINUTE)));
         for (let step = 0; step <= maxTicks; step++) {
           const start = earliest + 15 * MINUTE * step;
           const end = start + duration;

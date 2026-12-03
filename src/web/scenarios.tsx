@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import type { Run, Scenario, ScenarioConfig } from '../api/types';
 import type { HubView } from './client';
 import { mutate, useAction, useResource } from './client';
-import { Badge, Card, DateTime, Empty, Field, Stat } from './ui';
+import { Badge, Card, DateTime, Empty, Field } from './ui';
 import { Button, DataTable, Feedback, ResourceStatus, hubName } from './components';
 
 const newConfig = (): ScenarioConfig => ({
@@ -13,11 +13,12 @@ const newConfig = (): ScenarioConfig => ({
 
 function displayWindow(config: ScenarioConfig) {
   if (config.startTime === undefined && config.endTime === undefined) return `${config.durationMinutes} phút`;
+  if (!config.startTime && !config.endTime) return 'Từ lúc chạy đến cuối ngày';
   return `${config.startTime ?? 'Khi chạy'} – ${config.endTime ?? 'cuối ngày'}`;
 }
 const labels: Record<string,string> = {
-  servedTrips:'Lượt thuê đáp ứng', rejectedTrips:'Lượt thuê từ chối', peakParkingOccupancy:'Chiếm dụng đỗ cao nhất',
-  waitingChargingMinutes:'Tổng phút đợi sạc', meanChargingWait:'Thời gian đợi sạc trung bình',
+  servedTrips:'Lượt thuê đáp ứng', rejectedTrips:'Lượt thuê từ chối', peakParkingOccupancy:'Mức sử dụng bãi đỗ cao nhất (%)',
+  waitingChargingMinutes:'Tổng phút đợi sạc', meanChargingWait:'Đợi sạc trung bình (phút)',
   waitingChargingCount:'Yêu cầu sạc còn chờ', energyDeliveredKWh:'Điện năng đã cấp (kWh)', affectedCount:'Cam kết bị ảnh hưởng',
 };
 type Metrics = Record<string,number|null>;
@@ -36,20 +37,25 @@ function RunCard({ run, hubs, scenarios, onRun, onNavigate, busy }: {
 }) {
   const scenario = scenarios.find(item => item.id === run.scenarioId);
   const result = run.status === 'Completed' ? run.result as Comparison | null : null;
+  const recommendations = result?.recommendations ?? [];
+  const renderRecommendation = (item: Comparison['recommendations'][number], index: number) => <article key={index}>
+    <div className="row between">
+      <strong>{hubName(hubs,item.hubId)}</strong>
+      {item.operation === 'Redistribution' && <Button compact onClick={() => onNavigate('redistribution')}>Điều phối xe</Button>}
+      {item.operation === 'ChargingWindow' && <Button compact onClick={() => onNavigate('plans')}>Xem lịch sạc</Button>}
+    </div>
+    <p>{item.detail.replace(/\bH_[A-Z_]+\b/g, id => hubName(hubs,id)).replace('Snapshot', 'Dữ liệu mô phỏng').replaceAll('snapshot', 'dữ liệu mô phỏng')}</p>
+    {item.window && <p className="small muted"><DateTime value={item.window.startAt} /> – <DateTime value={item.window.endAt} />
+      {' · '}{resultValue(item.window.powerKW)} kW · {resultValue(item.window.energyKWh)} kWh · Cổng {item.window.pointId} · Chỗ {item.window.slotId}</p>}
+  </article>;
   return <section className="stack simulation-result">
     <div className="row between"><div className="stack"><h2>{scenario?.name ?? run.scenarioId}</h2>
-      <p className="small muted scenario-code">{run.id} · {run.scenarioId} · Bản chụp #{run.snapshotVersion} · <DateTime value={run.createdAt} /></p></div>
-      <div className="actions"><Badge value={run.status} />{scenario && run.status !== 'Running' && <Button compact tone="primary" disabled={busy} onClick={() => onRun(scenario)}>Chạy lại</Button>}</div>
+      <p className="small muted"><DateTime value={run.createdAt} /></p></div>
+      <div className="actions"><Badge value={run.status} />{scenario && run.status !== 'Running' && <Button compact disabled={busy} onClick={() => onRun(scenario)}>Chạy lại</Button>}</div>
     </div>
-    {run.status==='Running' && <p className="notice" role="status">Đang tính kết quả trên bản chụp.</p>}
+    {run.status==='Running' && <p className="notice" role="status">Đang tính kết quả mô phỏng…</p>}
     {run.error && <p className="notice" role="alert" data-kind="error">{run.error==='INTERRUPTED' ? 'Lượt chạy bị gián đoạn khi khởi động lại. Bạn có thể chạy lại kịch bản.' : run.error}</p>}
-    {result && <>
-      <div className="stats dashboard-stats">{['rejectedTrips','peakParkingOccupancy','waitingChargingCount','meanChargingWait'].map(key => {
-        const suffix = key === 'peakParkingOccupancy' ? '%' : key === 'meanChargingWait' ? ' phút' : '';
-        const display = (value: number | null | undefined) => value == null ? '—' : resultValue(value) + suffix;
-        return <Stat key={key} label={labels[key]} value={display(result.scenario.metrics[key])} hint={`Cơ sở: ${display(result.baseline.metrics[key])}`} tone={(result.delta[key] ?? 0) > 0 ? 'error' : undefined} />;
-      })}</div>
-      <div className="simulation-grid">
+    {result && <div className="simulation-grid">
       <Card title="So sánh chỉ số">
       <DataTable rows={Object.keys(result.baseline.metrics).map((id) => ({ id, baseline:result.baseline.metrics[id], scenario:result.scenario.metrics[id], delta:result.delta[id] }))} label="So sánh What-if" empty="Không có chỉ số." columns={[
         { label:'Chỉ số', value:(row) => labels[row.id] ?? row.id },
@@ -57,19 +63,18 @@ function RunCard({ run, hubs, scenarios, onRun, onNavigate, busy }: {
         { label:'Kịch bản', value:(row) => resultValue(row.scenario) },
         { label:'Chênh lệch', value:(row) => row.delta !== null && row.delta > 0 ? '+'+resultValue(row.delta) : resultValue(row.delta) },
       ]} />
-      {result.assumptions && <details><summary>Giả định của lần chạy</summary><ul>{Object.entries(result.assumptions).map(([key,value]) => <li key={key}>{key} · {String(value)}</li>)}</ul></details>}
+      <details className="disclosure"><summary>Thông tin mô phỏng</summary>
+        <p className="small muted scenario-code">{run.id} · {run.scenarioId} · Bản chụp #{run.snapshotVersion}</p>
+        {result.assumptions && <ul>{Object.entries(result.assumptions).map(([key,value]) => <li key={key}>{key} · {String(value)}</li>)}</ul>}
+      </details>
       </Card>
-      <Card title="Khuyến nghị vận hành" subtitle="Tham khảo kết quả trước khi quyết định điều phối.">
-        {result.recommendations.length ? <div className="recommendations">{result.recommendations.map((item,i) => <article key={i}>
-          <div className="row between"><strong>{hubName(hubs,item.hubId)}</strong>
-            {item.operation === 'Redistribution' && <Button compact onClick={() => onNavigate('redistribution')}>Điều phối</Button>}
-            {item.operation === 'ChargingWindow' && <Button compact onClick={() => onNavigate('plans')}>Lịch sạc</Button>}
-          </div><p>{item.detail}</p>
-          {item.window && <p className="small muted">{item.window.pointId} · Chỗ {item.window.slotId} · <DateTime value={item.window.startAt} /> – <DateTime value={item.window.endAt} />
-            {' · '}{resultValue(item.window.powerKW)} kW · {resultValue(item.window.energyKWh)} kWh</p>}
-        </article>)}</div> : <p className="muted">Không có thay đổi cần khuyến nghị theo mô hình.</p>}
-      </Card></div>
-    </>}
+      <Card title="Khuyến nghị vận hành">
+        {recommendations.length ? <div className="recommendations">{recommendations.slice(0,2).map(renderRecommendation)}</div> : <p className="muted">Kịch bản này chưa cần điều chỉnh tài nguyên.</p>}
+        {recommendations.length > 2 && <details className="disclosure"><summary>Xem thêm {recommendations.length - 2} khuyến nghị</summary>
+          <div className="recommendations">{recommendations.slice(2).map(renderRecommendation)}</div>
+        </details>}
+      </Card>
+    </div>}
   </section>;
 }
 
@@ -111,6 +116,8 @@ export function OperatorScenarios({ revision, refresh, onNavigate }: { revision:
     if (result) { setRunScenarioId(scenario.id); switchView(true); }
   }
   const availableScenarios = scenarios.data ?? [];
+  const [latestRun, ...previousRuns] = [...(runs.data ?? [])].sort((a,b) => b.createdAt-a.createdAt);
+  const runCardProps = { hubs:hubs.data ?? [], scenarios:availableScenarios, busy:action.busy, onRun:(scenario: Scenario) => { void run(scenario); }, onNavigate };
   const scenarioToRun = availableScenarios.find(scenario => scenario.id === runScenarioId);
   const selectedHubs = config.hubIds.map(id => hubs.data?.find(hub => hub.id === id)).filter(hub => hub !== undefined);
   const legacyBlockedSlots = selected?.legacyBlockedSlotsByHub;
@@ -144,13 +151,15 @@ export function OperatorScenarios({ revision, refresh, onNavigate }: { revision:
         </div>
         {!availableScenarios.length && !scenarios.pending && <div><Button onClick={() => edit()}>Tạo kịch bản mới</Button></div>}
       </Card>
-      {runs.data?.length ? <>
-        <p className="notice">Đây là kết quả mô phỏng trên bản chụp mạng lưới.</p>
-        {[...runs.data].sort((a,b) => b.createdAt-a.createdAt).map(item => <RunCard run={item} key={item.id} hubs={hubs.data ?? []} scenarios={availableScenarios} busy={action.busy} onRun={scenario => { void run(scenario); }} onNavigate={onNavigate} />)}
+      {latestRun ? <>
+        <RunCard run={latestRun} {...runCardProps} />
+        {previousRuns.length > 0 && <details className="disclosure card">
+          <summary>Xem {previousRuns.length} lượt mô phỏng trước</summary>
+          <div className="stack">{previousRuns.map(item => <RunCard run={item} key={item.id} {...runCardProps} />)}</div>
+        </details>}
       </> : <Empty>Chưa có kết quả mô phỏng.</Empty>}
     </> : editorOpen ? <>
-    <div className="scenario-heading"><h2>{selected ? 'Sửa kịch bản' : 'Tạo kịch bản mới'}</h2>
-      <p className="muted small scenario-code">{selected ? selected.id : 'Mã kịch bản được tạo khi bạn lưu.'}</p></div>
+    <div className="scenario-heading"><h2>{selected ? 'Sửa kịch bản' : 'Tạo kịch bản mới'}</h2></div>
     <Card className="scenario-editor">
       <form onSubmit={(event) => { void save(event); }} className="stack">
         <Field label="Tên kịch bản"><input required placeholder="Ví dụ: Mưa lớn giờ tan học" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></Field>
@@ -158,48 +167,47 @@ export function OperatorScenarios({ revision, refresh, onNavigate }: { revision:
           <input type="checkbox" checked={config.hubIds.includes(hub.id)} onChange={event => toggleHub(hub.id, event.target.checked)} />{hub.name}
         </label>)}</div></fieldset>
         <div className="grid-2">
-          <Field label="Giờ bắt đầu"><input type="time" value={config.startTime ?? ''} onChange={event => setTime('startTime', event.target.value)} /></Field>
-          <Field label="Giờ kết thúc"><input type="time" value={config.endTime ?? ''} onChange={event => setTime('endTime', event.target.value)} /></Field>
+          <Field label="Thay đổi nhu cầu sử dụng (%)" suffix="%" hint="Ví dụ, nhập 20 để tăng nhu cầu thuê xe 20%."><input required type="number" min={-100} max={200} step="any" value={numberValue(config.tripDemandPct)} onChange={event => setNumber('tripDemandPct', event.target.valueAsNumber)} /></Field>
         </div>
-        <p className="small muted">Giờ Việt Nam. {config.startTime === undefined && config.endTime === undefined
-          ? `Kịch bản này đang dùng thời lượng ${config.durationMinutes} phút. Nhập giờ để chuyển sang khung giờ.`
-          : 'Bỏ trống giờ bắt đầu để tính từ lúc chạy, hoặc giờ kết thúc để tính đến hết ngày.'}</p>
-        <section className="stack scenario-section">
-          <h3>Nhu cầu</h3>
-          <div className="grid-2">
-            <Field label="Thay đổi nhu cầu sử dụng (%)" suffix="%" hint="Từ -100 đến 200. +100% là gấp đôi nhu cầu hiện tại."><input required type="number" min={-100} max={200} step="any" value={numberValue(config.tripDemandPct)} onChange={event => setNumber('tripDemandPct', event.target.valueAsNumber)} /></Field>
-            <Field label="Thay đổi nhu cầu sạc (%)" suffix="%" hint="Từ -100 đến 200. -100% là không còn nhu cầu."><input required type="number" min={-100} max={200} step="any" value={numberValue(config.chargingDemandPct)} onChange={event => setNumber('chargingDemandPct', event.target.valueAsNumber)} /></Field>
+        <details className="disclosure" key={selected?.id ?? 'new'} onInvalid={event => { event.currentTarget.open = true; }}>
+          <summary>Tùy chọn mô phỏng</summary>
+          <div className="stack">
+            <div className="grid-2">
+              <Field label="Giờ bắt đầu"><input type="time" value={config.startTime ?? ''} onChange={event => setTime('startTime', event.target.value)} /></Field>
+              <Field label="Giờ kết thúc"><input type="time" value={config.endTime ?? ''} onChange={event => setTime('endTime', event.target.value)} /></Field>
+            </div>
+            <p className="small muted">Giờ Việt Nam. {config.startTime === undefined && config.endTime === undefined
+              ? `Thời lượng hiện tại là ${config.durationMinutes} phút. Nhập giờ nếu muốn dùng một khung giờ cụ thể.`
+              : 'Bỏ trống để tính từ lúc chạy đến cuối ngày.'}</p>
+            <div className="grid-2">
+              <Field label="Thay đổi nhu cầu sạc (%)" suffix="%"><input required type="number" min={-100} max={200} step="any" value={numberValue(config.chargingDemandPct)} onChange={event => setNumber('chargingDemandPct', event.target.valueAsNumber)} /></Field>
+              <Field label="Tỷ lệ cổng sạc khả dụng (%)" suffix="%"><input required type="number" min={0} max={100} step="any" value={numberValue(Number((100 - config.disabledPortsPct).toFixed(10)))} onChange={event => setNumber('disabledPortsPct', 100 - event.target.valueAsNumber)} /></Field>
+            </div>
+            <div className="grid-2">
+              <Field label="Mức tập trung phương tiện (%)" suffix="%" hint={selectedHubs[0] ? `Điều chỉnh lượt xe về ${selectedHubs[0].name}.` : 'Áp dụng cho Hub được chọn đầu tiên.'}><input required type="number" min={-100} max={100} step="any" value={numberValue(config.concentrationPct)} onChange={event => setNumber('concentrationPct', event.target.valueAsNumber)} /></Field>
+            </div>
+            {selectedHubs.length > 0 && <fieldset className="hub-options scope-options">
+              <legend>Chỗ đỗ không khả dụng</legend>
+              <div className="grid-2">{selectedHubs.map(hub => <div className="scenario-parking" key={hub.id}>
+                <Field label={`Số chỗ đỗ không khả dụng tại ${hub.name}`}><input required type="number" min={0} max={hub.totalSlots} step={1}
+                  value={numberValue((config.blockedSlotsByHub ?? legacyBlockedSlots)?.[hub.id] ?? 0)} onChange={event => setBlockedSlots(hub.id, event.target.valueAsNumber)} /></Field>
+                <span className="small muted">/ {hub.totalSlots} chỗ</span>
+              </div>)}</div>
+            </fieldset>}
           </div>
-        </section>
-        <section className="stack scenario-section">
-          <h3>Tài nguyên Hub</h3>
-          <div className="grid-2">
-            <Field label="Mức tập trung phương tiện (%)" suffix="%"><input required type="number" min={-100} max={100} step="any" value={numberValue(config.concentrationPct)} onChange={event => setNumber('concentrationPct', event.target.valueAsNumber)} /></Field>
-            <Field label="Tỷ lệ cổng sạc khả dụng (%)" suffix="%"><input required type="number" min={0} max={100} step="any" value={numberValue(Number((100 - config.disabledPortsPct).toFixed(10)))} onChange={event => setNumber('disabledPortsPct', 100 - event.target.valueAsNumber)} /></Field>
-          </div>
-          <p className="small muted">Mức tập trung điều chỉnh lượt xe về Hub được chọn đầu tiên{selectedHubs[0] ? ` (${selectedHubs[0].name})` : ''}.</p>
-          <fieldset className="hub-options scope-options">
-            <legend>Chỗ đỗ không khả dụng</legend>
-            {selectedHubs.length ? <div className="grid-2">{selectedHubs.map(hub => <div className="scenario-parking" key={hub.id}>
-              <Field label={`Số chỗ đỗ không khả dụng tại ${hub.name}`}><input required type="number" min={0} max={hub.totalSlots} step={1}
-                value={numberValue((config.blockedSlotsByHub ?? legacyBlockedSlots)?.[hub.id] ?? 0)} onChange={event => setBlockedSlots(hub.id, event.target.valueAsNumber)} /></Field>
-              <span className="small muted">/ {hub.totalSlots} chỗ</span>
-            </div>)}</div> : <p className="small muted">Chọn Hub trong phạm vi áp dụng để nhập.</p>}
-          </fieldset>
-        </section>
+        </details>
         <div className="row between"><Button disabled={action.busy} onClick={() => setEditorOpen(false)}>Hủy</Button><Button tone="primary" type="submit" disabled={action.busy || !name.trim() || !config.hubIds.length}>Lưu kịch bản</Button></div>
       </form>
     </Card>
     </> : <>
-    <div className="row between"><p className="muted">Tạo hoặc chỉnh sửa tình huống giả định trước khi chạy mô phỏng.</p>
-      <Button tone="primary" disabled={action.busy} onClick={() => edit()}>Tạo kịch bản mới</Button></div>
+    <div className="actions"><Button tone="primary" disabled={action.busy} onClick={() => edit()}>Tạo kịch bản mới</Button></div>
     <Card className="scenario-list"><DataTable rows={availableScenarios} label="Kịch bản mô phỏng" empty="Chưa có kịch bản." columns={[
       { label:'Mã kịch bản', value:(item) => <span className="scenario-code">{item.id}</span> },
       { label:'Tên kịch bản', value:(item) => item.name },
       { label:'Phạm vi', value:(item) => item.config.hubIds.map((id) => hubName(hubs.data ?? [],id)).join(', ') },
       { label:'Khung giờ mô phỏng', value:(item) => displayWindow(item.config) },
       { label:'Thao tác', value:(item) => <div className="actions"><button className="text-button" type="button" disabled={action.busy} onClick={() => edit(item)}>Chỉnh sửa</button>
-        <Button compact tone="primary" disabled={action.busy} onClick={() => { void run(item); }}>Chạy mô phỏng</Button></div> },
+        <Button compact disabled={action.busy} onClick={() => { void run(item); }}>Chạy mô phỏng</Button></div> },
     ]} /></Card>
     </>}
   </>;

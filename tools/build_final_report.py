@@ -60,7 +60,7 @@ def summary_table(results, realtime):
         [p("Phép đo", "small"), p("Kết quả máy demo", "small")],
         [p("Q02 · Từ yêu cầu đến hiển thị"), p(f"5 mẫu Edge. Cao nhất {realtime['maxMs']} ms, gồm cả thời gian gửi lệnh trước commit.")],
         [p("Q03 · Đọc HTTP / 120 request"), p(f"p95 {results['Q03']['p95Ms']} ms. Mục tiêu ≤ 1.000 ms.")],
-        [p("Q04 · What-if / 3 Hub / 6 giờ"), p(f"{results['Q04']['elapsedMs']} ms từ enqueue tới lúc đọc Completed. Mục tiêu ≤ 5.000 ms.")],
+        [p(f"Q04 · What-if / {results['Q04'].get('hubCount', 3)} Hub / 6 giờ"), p(f"{results['Q04']['elapsedMs']} ms từ enqueue tới lúc đọc Completed. Mục tiêu ≤ 5.000 ms.")],
     ]
     table = Table(rows, colWidths=[207, 285], hAlign="LEFT")
     table.setStyle(TableStyle([

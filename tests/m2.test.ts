@@ -99,6 +99,31 @@ test('UC09 capacity, ACK, StopPending and physical clearance are enforced via RE
   assert.equal(point.pluggedVehicleId,null);
 });
 
+test('UC09 alternatives for an elapsed time remain bookable by a minute-based time field', async t => {
+  const { tick, login, setNow } = await fixture(t);
+  const student = await login('STUDENT_A');
+  const parking = parkingInput('PV_A', start, start + 150 * minute);
+  const booking = (await student('POST', '/parking/bookings', parking)).data.bookings[0];
+  const now = start + 42_500;
+  setNow(now);
+  await tick();
+
+  const request = { bookingId:booking.id, startAt:parking.startAt, currentPercent:20, target:70, powerKW:2 };
+  const preview = (await student('POST', '/charging/preview', request)).data;
+  const suggestion = preview.suggestions[0];
+  assert.ok(suggestion);
+  const suggestedStart = Date.parse(suggestion.startAt);
+  assert.equal(suggestedStart % minute, 0);
+  assert.ok(suggestedStart > now);
+  assert.ok(Date.parse(suggestion.endAt) <= Date.parse(parking.endAt));
+
+  const scheduled = (await student('POST', '/charging/bookings', {
+    ...request, pointId:suggestion.pointId, startAt:suggestion.startAt, powerKW:suggestion.powerKW,
+  })).data;
+  assert.equal(scheduled.status, 'Scheduled');
+  assert.equal(scheduled.startAt, suggestion.startAt);
+});
+
 test('UC10/11 parking thresholds are exact and heartbeat pause exposes stale observations', async t => {
   assert.equal(parkingAlertOpen(false,89,100),false);
   assert.equal(parkingAlertOpen(false,90,100),true);

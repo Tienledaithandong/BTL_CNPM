@@ -16,7 +16,7 @@ try {
   const headers={Cookie:cookie};
   const mutate=await fetch(address+'/api/operator/scenarios',{
     method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({
-      name:'Đo 3 Hub trong 6 giờ', hubIds:['H_METRO','H_KTX','H_BK'], durationMinutes:360,
+      name:'Đo 6 Hub trong 6 giờ', hubIds:['H_METRO','H_KTX','H_KTX_B','H_BK','H_IU','H_KHTN'], durationMinutes:360,
       tripDemandPct:10, chargingDemandPct:10, blockedSlots:1, disabledPortsPct:0, concentrationPct:0, seed:24,
     }),
   });
@@ -55,7 +55,7 @@ try {
   const output={
     node:process.version,os:platform()+' '+release(),cpu:cpus()[0].model,memoryGiB:round(totalmem()/2**30),
     Q03:{sample:120,pattern:'sequential HTTP reads after one warmup per route',routes,p95Ms:round(durations[Math.ceil(durations.length*0.95)-1]),maxMs:round(durations.at(-1)!)},
-    Q04:{hubCount:3,horizonMinutes:360,elapsedMs:round(performance.now()-runTime),pattern:'HTTP enqueue to first Completed status observed'},
+    Q04:{hubCount:6,horizonMinutes:360,elapsedMs:round(performance.now()-runTime),pattern:'HTTP enqueue to first Completed status observed'},
   };
   await mkdir('deliverables',{recursive:true});
   await writeFile('deliverables/measurements.json',JSON.stringify(output,null,2)+'\n','utf8');

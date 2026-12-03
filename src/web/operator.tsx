@@ -27,42 +27,54 @@ export function OperatorOverview({ revision, alerts, selectedHub, onSelectHub, o
   const current = hubs.find(hub => hub.id === selectedHub) ?? hubs[0];
   const online = hubs.filter(hub => !hub.stale);
   const totalSlots = sum(online, 'totalSlots');
+  const occupiedSlots = sum(online, 'occupiedSlots');
   const open = alerts.filter(alert => alert.status === 'Open');
+  const openCount = sum(hubs, 'openAlerts');
   return <>
     <ResourceStatus resources={[overview]} />
     <div className="stats dashboard-stats">
       <Stat label="Xe khả dụng" value={overview.data ? sum(hubs,'availableVehicles') : '—'} />
-      <Stat label="Chiếm dụng bãi đỗ" value={totalSlots ? `${Math.round(sum(online,'occupiedSlots') / totalSlots * 100)}%` : '—'}
-        hint={totalSlots ? `${sum(online,'occupiedSlots')}/${totalSlots} chỗ đang dùng` : undefined} />
+      <Stat label="Chiếm dụng bãi đỗ" value={totalSlots ? `${Math.round(occupiedSlots / totalSlots * 100)}%` : '—'}
+        hint={totalSlots ? `${occupiedSlots}/${totalSlots} chỗ đang dùng` : undefined} />
       <Stat label="Công suất sạc đang dùng" value={overview.data ? `${sum(hubs,'powerInUseKW').toLocaleString('vi-VN')} kW` : '—'} />
-      <Stat label="Cảnh báo đang mở" value={overview.data ? sum(hubs,'openAlerts') : '—'} tone={open.length ? 'error' : undefined} />
+      <Stat label="Cảnh báo đang mở" value={overview.data ? openCount : '—'} tone={openCount ? 'error' : undefined} />
     </div>
     <div className="dashboard-grid">
       <NetworkMap hubs={hubs} selected={selectedHub} onSelect={onSelectHub} />
       <div className="stack dashboard-aside">
-        <Card title="Cảnh báo đang mở" extra={<span className="count-chip">{open.length}</span>}>
-          {open.length ? open.map(alert => <button className="dashboard-alert" type="button" key={alert.id} onClick={onAlerts}>
-            <strong>{hubName(hubs,alert.hubId)}</strong><span>{alertLabel(alert)} · <DateTime value={alert.openedAt} /></span>
-          </button>) : <p className="muted small">Không có cảnh báo đang mở.</p>}
-        </Card>
+        {!!open.length && <Card title="Hub cần chú ý">
+          {open.slice(0, 3).map(alert => <button className="dashboard-alert" type="button" key={alert.id} onClick={onAlerts}>
+            <strong>{hubName(hubs,alert.hubId)}</strong><span>{alertLabel(alert)}</span>
+          </button>)}
+          {open.length > 3 && <div><Button compact onClick={onAlerts}>Xem tất cả cảnh báo</Button></div>}
+        </Card>}
         {current && <Card key={current.id} title={current.name} extra={<HubStatus hub={current} />}>
           <CapacityMeter label="Chỗ đỗ" used={current.stale ? null : current.occupiedSlots} capacity={current.totalSlots} />
-          <CapacityMeter label="Công suất sạc đang dùng (kW)" used={current.stale ? null : current.powerInUseKW} capacity={current.powerLimitKW} />
-          <p className="small muted">{current.availableVehicles} xe · {current.availableSlots} chỗ đỗ xe chung · {current.availablePoints} cổng sạc khả dụng</p>
-          <p className="small muted">Tín hiệu gần nhất <DateTime value={current.lastSeenAt} /></p>
-          <details><summary>Chi tiết cổng sạc</summary>{current.points.map(point => <div className="row between" key={point.id}><span className="small">{point.id} · {point.ratedKW} kW</span><Badge value={point.blocked ? 'Blocked' : point.occupancy} /></div>)}</details>
-          <details><summary>Chi tiết vị trí đỗ</summary>
-            <DataTable rows={current.slots} label={`Vị trí đỗ ${current.name}`} empty="Hub chưa có vị trí đỗ." columns={[
-              {label:'Vị trí',value:slot => slot.id},
-              {label:'Xe hiện diện',value:slot => slot.vehicleId ?? '—'},
-              {label:'Trạng thái vật lý',value:slot => <Badge value={slot.blocked ? 'Blocked' : slot.vehicleId ? 'Occupied' : 'Empty'} />},
-            ]}/>
+          <CapacityMeter label="Công suất sạc (kW)" used={current.stale ? null : current.powerInUseKW} capacity={current.powerLimitKW} />
+          <p className="small muted">{current.stale ? <>Tín hiệu gần nhất <DateTime value={current.lastSeenAt} /></>
+            : `${current.availableVehicles} xe và ${current.availablePoints} cổng sạc khả dụng`}</p>
+          <details className="disclosure"><summary>Chi tiết cổng sạc và chỗ đỗ</summary>
+            <div className="stack">
+              {!current.stale && <p className="small muted">Tín hiệu gần nhất <DateTime value={current.lastSeenAt} /></p>}
+              {current.points.map(point => <div className="row between" key={point.id}><span className="small">{point.id} · {point.ratedKW} kW</span><Badge value={point.blocked ? 'Blocked' : point.occupancy} /></div>)}
+              <DataTable rows={current.slots} label={`Vị trí đỗ ${current.name}`} empty="Hub chưa có vị trí đỗ." columns={[
+                {label:'Vị trí',value:slot => slot.id},
+                {label:'Xe tại chỗ',value:slot => slot.vehicleId ?? '—'},
+                {label:'Trạng thái',value:slot => <Badge value={slot.blocked ? 'Blocked' : slot.vehicleId ? 'Occupied' : 'Empty'} />},
+              ]}/>
+            </div>
           </details>
         </Card>}
       </div>
     </div>
-    {!!hubs.length && <Card title="Tỷ lệ chiếm dụng bãi đỗ theo Hub" extra={<span className="small muted">70% gần đầy · 90% quá tải</span>}>
-      <div className="triple">{hubs.map(hub => <CapacityMeter key={hub.id} label={hub.name} used={hub.stale ? null : hub.occupiedSlots} capacity={hub.totalSlots} />)}</div>
+    {!!hubs.length && <Card>
+      <details className="disclosure">
+        <summary>So sánh mức sử dụng bãi đỗ</summary>
+        <div className="stack">
+          <p className="small muted">Gần đầy từ 70%. Quá tải từ 90%.</p>
+          <div className="triple">{hubs.map(hub => <CapacityMeter key={hub.id} label={hub.name} used={hub.stale ? null : hub.occupiedSlots} capacity={hub.totalSlots} />)}</div>
+        </div>
+      </details>
     </Card>}
     {!hubs.length && !overview.pending && <Empty>Chưa có dữ liệu hub.</Empty>}
   </>;
@@ -76,21 +88,16 @@ export function OperatorAlerts({ revision, refresh }: PageProps) {
   const action = useAction(refresh);
   const acknowledge = (alert: Alert) => action.run(() => mutate(`/operator/alerts/${alert.id}/acknowledge`, { expectedVersion:alert.version }), 'Đã tiếp nhận cảnh báo.');
   const visible = (alerts.data ?? []).filter(item => !filter || item.status === filter);
-  const latest = (alerts.data ?? []).find(item => item.status === 'Open' && !item.acknowledgedAt);
   const current = visible.find(item => item.id === selected);
   const hub = hubs.data?.find(item => item.id === current?.hubId);
   return <>
     <ResourceStatus resources={[alerts,hubs]} />
     <Feedback feedback={action.feedback} />
-    {latest && <div className="alert-banner"><div><strong>{alertLabel(latest)} · {hubName(hubs.data ?? [],latest.hubId)}</strong>
-      <p className="small">Phát hiện <DateTime value={latest.openedAt} /></p></div>
-      <Button tone="primary" disabled={action.busy} onClick={() => { void acknowledge(latest); }}>Xác nhận đã nhận thông tin</Button>
-    </div>}
-    <div className="split-workspace alerts-layout">
+    <div className={current ? 'split-workspace alerts-layout' : 'stack'}>
     <Card title="Cảnh báo tài nguyên">
       <Field label="Lọc trạng thái"><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="Open">Đang mở</option><option value="Resolved">Đã xử lý</option><option value="">Tất cả</option></select></Field>
       <DataTable rows={visible} label="Danh sách cảnh báo" empty="Không có cảnh báo theo bộ lọc." columns={[
-        { label:'Hub', value:(item) => <button className="text-button" type="button" onClick={() => setSelected(item.id)}>{hubName(hubs.data ?? [],item.hubId)}</button> },
+        { label:'Hub', value:(item) => <button className="text-button" type="button" aria-pressed={item.id === current?.id} onClick={() => setSelected(item.id === current?.id ? '' : item.id)}>{hubName(hubs.data ?? [],item.hubId)}</button> },
         { label:'Loại', value:alertLabel },
         { label:'Mở lúc', value:(item) => <DateTime value={item.openedAt} /> },
         { label:'Trạng thái', value:(item) => <><Badge value={item.status} />{item.acknowledgedAt && <><div className="small muted">Tiếp nhận</div><DateTime value={item.acknowledgedAt} /></>}</> },
@@ -101,7 +108,7 @@ export function OperatorAlerts({ revision, refresh }: PageProps) {
       <dl className="details"><dt>Phát hiện</dt><dd><DateTime value={current.openedAt} /></dd>
         <dt>Tiếp nhận</dt><dd><DateTime value={current.acknowledgedAt} /></dd><dt>Xử lý</dt><dd><DateTime value={current.resolvedAt} /></dd></dl>
       {hub && <CapacityMeter label="Chỗ đỗ hiện tại" used={hub.stale ? null : hub.occupiedSlots} capacity={hub.totalSlots} />}
-    </Card> : <Card className="empty-panel"><p>Chọn một cảnh báo để xem chi tiết</p></Card>}
+    </Card> : null}
     </div>
   </>;
 }
@@ -111,14 +118,20 @@ type DemoSummary = {
   autoAck: boolean; pausedHubs: string[];
 };
 
-function IncidentCard({ incident, refresh }: { incident: Incident; refresh: () => void }) {
+function IncidentCard({ incident, refresh, onRestored }: { incident: Incident; refresh: () => void; onRestored?: () => void }) {
   const [resolution, setResolution] = useState('');
   const action = useAction(refresh);
-  const restore = () => action.run(() => mutate(`/operator/incidents/${incident.id}/restore`, { expectedVersion:incident.version,resolution }), 'Đã ghi nhận kết quả phục hồi.');
+  async function restore() {
+    const result = await action.run(() => mutate(`/operator/incidents/${incident.id}/restore`, { expectedVersion:incident.version,resolution }));
+    if (result) {
+      onRestored?.();
+      refresh();
+    }
+  }
   const isolate = () => action.run(() => mutate(`/operator/incidents/${incident.id}/isolate`, { expectedVersion:incident.version }), 'Đã cô lập và ghi các giao dịch bị ảnh hưởng.');
   return <Card title={incident.resourceId} subtitle={incident.description} extra={<Badge value={incident.status} />}>
-    <div className="small muted">Phiếu xử lý {incident.ticketId ?? 'chưa tạo'}</div>
-    {!!incident.impacts?.length && <ul>{incident.impacts.map((impact,index) => <li key={index}>{impact}</li>)}</ul>}
+    {incident.ticketId && <div className="small muted">Phiếu xử lý {incident.ticketId}</div>}
+    {!!incident.impacts?.length && <><h3>Ảnh hưởng sau khi cô lập</h3><ul>{incident.impacts.map((impact,index) => <li key={index}>{impact}</li>)}</ul></>}
     <Feedback feedback={action.feedback} />
     {incident.status === 'Reported' && <div><Button tone="primary" disabled={action.busy} onClick={() => { void isolate(); }}>Cô lập tài nguyên</Button></div>}
     {incident.status === 'Isolated' && <form className="stack" onSubmit={(event) => submit(event, () => { void restore(); })}>
@@ -136,6 +149,9 @@ export function OperatorIncidents({ revision, refresh }: PageProps) {
   const [description,setDescription] = useState('');
   const action = useAction(refresh);
   const resources = resourceType === 'vehicle' ? demo.data?.vehicles : resourceType === 'point' ? demo.data?.points : demo.data?.slots;
+  const recent = [...(incidents.data ?? [])].reverse();
+  const active = recent.filter(item => item.status !== 'Resolved');
+  const restored = recent.filter(item => item.status === 'Resolved');
   async function report() {
     const result = await action.run(() => mutate('/incidents', {resourceType,resourceId,description}), 'Đã ghi nhận sự cố.');
     if (result) setDescription('');
@@ -148,14 +164,22 @@ export function OperatorIncidents({ revision, refresh }: PageProps) {
       <form className="stack" onSubmit={(event) => submit(event, () => { void report(); })}>
         <div className="stack">
           <Field label="Loại tài nguyên"><select value={resourceType} onChange={(event) => { setResourceType(event.target.value as typeof resourceType); setResourceId(''); }}><option value="vehicle">Xe dùng chung</option><option value="point">Cổng sạc</option><option value="slot">Chỗ đỗ</option></select></Field>
-          <Field label="Mã tài nguyên">{resources?.length ? <select required value={resourceId} onChange={(event) => setResourceId(event.target.value)}><option value="">Chọn tài nguyên</option>{resources.map((item) => <option value={item.id} key={item.id}>{item.id}</option>)}</select>
+          <Field label="Mã tài nguyên">{resources?.length ? <select required value={resourceId} onChange={(event) => setResourceId(event.target.value)}><option value="">Chọn tài nguyên</option>{resources.map((item) => <option value={item.id} key={item.id}>{item.hubId ? `${item.id} · ${hubName(demo.data?.hubs ?? [], item.hubId)}` : item.id}</option>)}</select>
             : <input required value={resourceId} onChange={(event) => setResourceId(event.target.value)} />}</Field>
         </div>
         <Field label="Mô tả sự cố"><textarea required maxLength={800} value={description} onChange={(event) => setDescription(event.target.value)} /></Field>
         <div><Button type="submit" tone="primary" disabled={action.busy || !description.trim() || !resourceId}>Tạo báo cáo</Button></div>
       </form>
     </Card>
-    {incidents.data?.length ? <div className="stack">{[...incidents.data].reverse().map((item) => <IncidentCard key={item.id} incident={item} refresh={refresh} />)}</div> : <Card className="empty-panel"><p>Kết quả cô lập sẽ hiển thị ở đây</p></Card>}
+    <div className="stack">
+      {active.length ? active.map(item => <IncidentCard key={item.id} incident={item} refresh={refresh}
+        onRestored={() => action.setFeedback({ kind:'ok', text:'Đã ghi nhận kết quả phục hồi.' })} />)
+        : <Card title="Sự cố đang xử lý"><p className="muted">Chưa có sự cố cần xử lý.</p></Card>}
+      {!!restored.length && <details className="disclosure">
+        <summary>Sự cố đã phục hồi ({restored.length})</summary>
+        <div className="stack">{restored.map(item => <IncidentCard key={item.id} incident={item} refresh={refresh} />)}</div>
+      </details>}
+    </div>
     </div>
   </>;
 }
@@ -195,37 +219,39 @@ export function OperatorRedistribution({ revision, refresh }: PageProps) {
   const [destination, setDestination] = useState('');
   const [quantity, setQuantity] = useState(1);
   const action = useAction(refresh);
-  const latest = orders.data?.at(-1);
-  const orderStep = !latest || ['Cancelled','Failed'].includes(latest.status) ? 0
-    : ['Completed','PartiallyCompleted'].includes(latest.status) ? 3 : ['InTransit','Arrived'].includes(latest.status) ? 2 : 1;
+  const sourceHub = hubs.data?.find(item => item.id === source);
+  const destinationHub = hubs.data?.find(item => item.id === destination);
   return <>
     <ResourceStatus resources={[orders,hubs]}/>
     <Feedback feedback={action.feedback}/>
-    <p className="muted">Tạo và thực hiện lệnh điều chuyển phương tiện giữa các Hub.</p>
-    <ol className="stage-list" aria-label="Tiến độ điều phối">{['Chọn Hub và số xe','Xem phương án','Vận chuyển','Hoàn tất'].map((step,index) =>
-      <li key={step} aria-current={index === orderStep ? 'step' : undefined}>{index + 1}. {step}</li>)}</ol>
-    <Card title="Trạng thái các Hub">
-      <DataTable rows={hubs.data ?? []} label="Trạng thái các Hub" empty="Chưa có dữ liệu Hub." columns={[
-        {label:'Hub',value:hub => <strong>{hub.name}{source === hub.id && <span className="route-tag">Nguồn</span>}{destination === hub.id && <span className="route-tag">Đích</span>}</strong>},
-        {label:'Xe khả dụng',value:hub => hub.stale ? '—' : hub.availableVehicles},
-        {label:'Chỗ đỗ đang dùng',value:hub => hub.stale ? '—' : `${hub.occupiedSlots}/${hub.totalSlots}`},
-        {label:'Cổng sạc khả dụng',value:hub => hub.stale ? '—' : hub.availablePoints},
-        {label:'Trạng thái',value:hub => <HubStatus hub={hub} />},
-      ]} />
-    </Card>
     <Card title="Đề xuất lệnh điều phối" subtitle="Xe và chỗ đỗ đích sẽ được giữ khi xác nhận lệnh.">
       <form className="stack" onSubmit={(event) => submit(event, () => {
         void action.run(() => mutate('/operator/redistributions', { sourceHubId:source,destinationHubId:destination,quantity }), 'Đã tạo đề xuất điều phối.');
       })}>
         <div className="redistribution-fields">
-          <HubField label="Hub nguồn" hubs={hubs.data ?? []} value={source} onChange={(value) => { setSource(value); if (value===destination) setDestination(''); }}/>
-          <HubField label="Hub đích" hubs={hubs.data ?? []} exclude={source} value={destination} onChange={setDestination}/>
+          <div className="stack">
+            <HubField label="Hub nguồn" hubs={hubs.data ?? []} value={source} onChange={(value) => { setSource(value); if (value===destination) setDestination(''); }}/>
+            {sourceHub && <p className="small muted">{sourceHub.stale ? 'Hub mất cập nhật' : `${sourceHub.availableVehicles} xe khả dụng`}</p>}
+          </div>
+          <div className="stack">
+            <HubField label="Hub đích" hubs={hubs.data ?? []} exclude={source} value={destination} onChange={setDestination}/>
+            {destinationHub && <p className="small muted">{destinationHub.stale ? 'Hub mất cập nhật' : `${destinationHub.availableSlots} chỗ đỗ xe chung khả dụng`}</p>}
+          </div>
           <Field label="Số lượng xe"><input required type="number" min={1} value={quantity} onChange={(event) => setQuantity(event.target.valueAsNumber)}/></Field>
         </div>
         <div className="actions form-footer"><Button type="submit" tone="primary" disabled={action.busy || !source || !destination}>Tạo đề xuất</Button></div>
       </form>
+      <details className="disclosure">
+        <summary>So sánh xe và chỗ đỗ tại các Hub</summary>
+        <DataTable rows={hubs.data ?? []} label="Trạng thái các Hub" empty="Chưa có dữ liệu Hub." columns={[
+          {label:'Hub',value:hub => <strong>{hub.name}</strong>},
+          {label:'Xe khả dụng',value:hub => hub.stale ? '—' : hub.availableVehicles},
+          {label:'Chỗ đỗ xe chung khả dụng',value:hub => hub.stale ? '—' : hub.availableSlots},
+          {label:'Trạng thái',value:hub => <HubStatus hub={hub} />},
+        ]} />
+      </details>
     </Card>
-    {orders.data?.length ? <div className="stack">{[...orders.data].reverse().map((order) => <OrderCard key={order.id} order={order} hubs={hubs.data ?? []} refresh={refresh}/>)}</div> : <Empty>Chưa có lệnh điều phối.</Empty>}
+    {orders.data?.length ? <div className="stack">{orders.data.map((order) => <OrderCard key={order.id} order={order} hubs={hubs.data ?? []} refresh={refresh}/>)}</div> : <Empty>Chưa có lệnh điều phối.</Empty>}
   </>;
 }
 
@@ -240,31 +266,37 @@ export function OperatorPlans({ revision, refresh }: PageProps) {
   return <>
     <ResourceStatus resources={[hubs,plans]}/>
     <Feedback feedback={action.feedback}/>
-    <p className="muted">Lập lịch cho các phiên sạc đang chờ tại một Hub.</p>
-    <Card title="Chọn Hub để lập lịch">
+    <Card title="Xếp lịch cho các phiên đang chờ">
       <form className="stack" onSubmit={(event) => submit(event, () => { void createPlan(); })}>
-        <div className="row"><HubField hubs={hubs.data ?? []} value={hub} onChange={setHub}/>
-          <Field label="Mã phiên cần ưu tiên, cách nhau bằng dấu phẩy (tùy chọn)"><input value={override} onChange={(event) => setOverride(event.target.value)} /></Field></div>
+        <HubField hubs={hubs.data ?? []} value={hub} onChange={(value) => { setHub(value); setOverride(''); }}/>
+        <details className="disclosure">
+          <summary>Ưu tiên phiên sạc cụ thể{override.trim() ? ' · Đã nhập' : ' (tùy chọn)'}</summary>
+          <Field label="Mã phiên cần ưu tiên" hint="Nếu có nhiều mã, ngăn cách bằng dấu phẩy."><input value={override} onChange={(event) => setOverride(event.target.value)} /></Field>
+        </details>
         <div className="actions form-footer"><Button type="submit" tone="primary" disabled={action.busy || !hub}>Xem kế hoạch đề xuất</Button></div>
       </form>
     </Card>
-    {plans.data?.length ? <div className="stack">{[...plans.data].reverse().map((plan) => {
+    {plans.data?.length ? <div className="stack">{plans.data.map((plan) => {
       const status = hubs.data?.find(item => item.id === plan.hubId);
       return <Card key={plan.id} title={`Lịch sạc đề xuất · ${hubName(hubs.data ?? [],plan.hubId)}`} subtitle={plan.id} extra={<Badge value={plan.status} />}>
-      <div className="plan-formula"><strong>Điểm ưu tiên = (100 − mức pin) + 10 / số giờ còn lại</strong>
-        <p className="small muted">Phiên không có thời hạn được tính điểm theo mức pin.</p></div>
-      {status && <div className="grid-2">
-        <CapacityMeter label="Cổng sạc không khả dụng" used={status.stale ? null : (status.points?.length ?? 0) - status.availablePoints} capacity={status.points?.length ?? 0} />
-        <CapacityMeter label="Công suất đang dùng (kW)" used={status.stale ? null : status.powerInUseKW} capacity={status.powerLimitKW} />
-      </div>}
       <DataTable rows={plan.assignments.map((entry) => ({ ...entry, id:entry.sessionId }))} label="Lịch đề xuất" empty="Chưa có phiên đủ điều kiện xếp lịch." columns={[
         { label:'Phiên', value:(item) => item.sessionId },
         { label:'Cổng', value:(item) => item.pointId },
         { label:'Giờ sạc', value:(item) => <><DateTime value={item.startAt} /><div className="small muted">Đến <DateTime value={item.endAt} /></div></> },
         { label:'Công suất', value:(item) => `${item.powerKW} kW` }, { label:'Điểm ưu tiên', value:(item) => item.priority.toFixed(2) },
       ]}/>
-      {!!plan.excluded.length && <details><summary>Phiên chưa thể xếp lịch ({plan.excluded.length})</summary><ul>{plan.excluded.map((item) => <li key={item.sessionId}>{item.sessionId} · {item.reason}</li>)}</ul></details>}
+      {!!plan.excluded.length && <details className="disclosure"><summary>Phiên chưa thể xếp lịch ({plan.excluded.length})</summary><ul>{plan.excluded.map((item) => <li key={item.sessionId}>{item.sessionId} · {item.reason}</li>)}</ul></details>}
       {plan.status==='Proposed' && <div className="actions form-footer"><Button tone="primary" disabled={action.busy || !plan.assignments.length} onClick={() => { void apply(plan); }}>Áp dụng lịch</Button></div>}
+      <details className="disclosure">
+        <summary>Cách tính ưu tiên và tải tại Hub</summary>
+        <div className="stack">
+          <p className="small muted">Điểm ưu tiên = (100 − mức pin) + 10 / số giờ còn lại. Với phiên không có thời hạn, điểm chỉ dựa vào mức pin.</p>
+          {status && <div className="grid-2">
+            <CapacityMeter label="Cổng sạc không khả dụng" used={status.stale ? null : (status.points?.length ?? 0) - status.availablePoints} capacity={status.points?.length ?? 0} />
+            <CapacityMeter label="Công suất đang dùng (kW)" used={status.stale ? null : status.powerInUseKW} capacity={status.powerLimitKW} />
+          </div>}
+        </div>
+      </details>
     </Card>})}</div> : <Empty>Chưa có kế hoạch sạc.</Empty>}
   </>;
 }

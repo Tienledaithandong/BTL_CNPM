@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { migrateHubInfrastructure } from './hub-catalog.js';
 import { createSeed } from './seed.js';
 import { formatTimestamp, parseTimestamp } from './time-format.js';
 import { fail, type Actor, type Command, type State, type Tx } from './types.js';
@@ -120,10 +121,29 @@ export class Store {
   static async open(directory: string, clock = Date.now, fault?: Fault, slotsPerHub = 15): Promise<Store> {
     await mkdir(directory, { recursive: true });
     let mainIssue: unknown;
-    try { return new Store(directory, await decode(join(directory, 'snapshot.json')), null, clock, fault); }
-    catch (err) { mainIssue = err; }
+    const primary = await decode(join(directory, 'snapshot.json')).catch((err: unknown) => {
+      mainIssue = err;
+      return null;
+    });
+    if (primary) {
+      const store = new Store(directory, primary, null, clock, fault);
+      if (migrateHubInfrastructure(primary, clock())) {
+        validateState(primary);
+        if (!store.recoveryReason) {
+          try {
+            await store.save(primary);
+          } catch (cause) {
+            throw new Error('Không lưu được bản nâng cấp của snapshot chính. Kiểm tra thư mục dữ liệu rồi khởi động lại.', { cause });
+          }
+        }
+      }
+      return store;
+    }
     try {
       const backup = await decode(join(directory, 'snapshot.prev.json'));
+      // Khi đang Recovery chỉ bổ sung trong bộ nhớ; việc ghi chờ Operator đối soát.
+      migrateHubInfrastructure(backup, clock());
+      validateState(backup);
       return new Store(directory, backup, 'Đã nạp bản dự phòng (phiên bản ' + backup.version + '). Cần đối soát trước khi ghi.', clock, fault);
     } catch (backupIssue) {
       const fileMissing = (err: unknown) => (err as NodeJS.ErrnoException).code === 'ENOENT';

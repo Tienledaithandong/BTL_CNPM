@@ -13,7 +13,8 @@ Mô tả cách code được tổ chức: các module M1/M2/M3, mô hình trạn
 | `src/api/m2.ts` | **M2**: đỗ xe cá nhân (preview/đặt/nhận/rời), sạc (yêu cầu, kế hoạch ưu tiên), cảnh báo/cô lập tài nguyên, hồ sơ phương thức giả lập. |
 | `src/api/m3.ts` | **M3**: điều phối (lệnh chuyển xe), kế hoạch sạc ưu tiên, kịch bản What-if (baseline/scenario/delta + khuyến nghị). |
 | `src/api/app.ts` | Wiring Fastify, auth, WebSocket realtime, tick hệ thống (expiry, heartbeat, dispatch, simulation), demo events, recovery. |
-| `src/api/seed.ts` + `src/api/seed.json` | Dữ liệu seed: 3 Hub (`H_METRO`, `H_KTX`, `H_BK`), 12 xe dùng chung, 45 chỗ đỗ, 6 cổng sạc (mỗi Hub limit 3 kW, 2 kW; hai phiên 2 kW). |
+| `src/api/hub-catalog.ts` | Danh mục chuẩn sáu Hub, nguồn tọa độ đại diện, hằng số 15 slot/2 cổng mỗi Hub, xe ban đầu và migration bổ sung hạ tầng. |
+| `src/api/seed.ts` + `src/api/seed.json` | Dữ liệu seed: 6 Hub, 18 xe dùng chung, 90 chỗ đỗ, 12 cổng sạc (mỗi Hub limit 3 kW, 2 cổng 2 kW; hai phiên 2 kW). |
 | `src/web/` | UI React: student (Hub và xe, chuyến đi, Đỗ xe cá nhân, Sạc xe, Lịch sử) và operator (Tổng quan, Cảnh báo, Sự cố, Điều phối xe, Lịch sạc, What-if, Điều khiển demo). |
 | `tests/` | `tests/*.test.ts` (unit, node:test), `tests/browser/*.spec.ts` (Playwright). |
 
@@ -87,7 +88,8 @@ Worker dùng snapshot và seed đã chụp rồi nhường event loop theo lô t
 
 - Thư mục dữ liệu: `data/runtime/` (`HUB_DATA_DIR`): `snapshot.json`, `snapshot.prev.json`, `.initialized`.
 - Môi trường: `HUB_PORT` (mặc định 4173), `HUB_ENABLE_DEMO=0` tắt API giả lập.
-- Dữ liệu seed: 3 Hub, 12 xe, 45 chỗ đỗ, 6 cổng sạc (mỗi Hub 2 cổng).
+- Dữ liệu seed: 6 Hub, 18 xe, 90 chỗ đỗ, 12 cổng sạc (mỗi Hub 15 chỗ, 2 cổng).
+- Migration hạ tầng thêm Hub/slot/cổng/xe còn thiếu theo `hub-catalog.ts`. Không xóa hoặc nhân bản dữ liệu, giữ vị trí/công suất đã cấu hình của Hub hiện hữu và chỉ tăng version một lần nếu có thay đổi. Với snapshot chính, kết quả được lưu ngay; với backup Recovery, chỉ migrate trong bộ nhớ cho tới khi Operator đối soát.
 
 ## 6. Kiểm thử
 

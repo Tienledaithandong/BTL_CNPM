@@ -26,11 +26,11 @@ import './style.css';
 type Page = StudentPage | OperatorPage;
 type PageLink = { id: Page; label: string; title?: string; description?: string };
 const studentPages: PageLink[] = [
-  { id:'map', label:'Hub và xe', description:'Tìm điểm nhận xe và chọn chỗ trả trong mạng lưới.' },
-  { id:'rides', label:'Chuyến đi', description:'Xem lượt đặt, nhận xe và xác nhận trả xe.' },
-  { id:'parking', label:'Đỗ xe cá nhân', description:'Đặt chỗ theo khung giờ hoặc theo lịch lặp.' },
-  { id:'charging', label:'Sạc xe', description:'Yêu cầu sạc xe dùng chung hoặc đặt lịch cho xe cá nhân.' },
-  { id:'history', label:'Lịch sử của tôi', description:'Xem thông báo, lượt đặt xe, chuyến đi và hóa đơn.' },
+  { id:'map', label:'Hub và xe', description:'Chọn nơi nhận xe để xem và đặt xe dùng chung.' },
+  { id:'rides', label:'Chuyến đi' },
+  { id:'parking', label:'Đỗ xe cá nhân' },
+  { id:'charging', label:'Sạc xe' },
+  { id:'history', label:'Lịch sử của tôi' },
 ];
 const operatorPages: PageLink[] = [
   { id:'overview', label:'Tổng quan', title:'Giám sát mạng lưới' },
@@ -80,20 +80,25 @@ function Login({ onLogin }: { onLogin:(value:Account)=>void }) {
     finally { setPending(false); }
   }
   return <main className="login">
-    <header className="login-header"><Brand /><a className="button" href="#login-heading">Đăng nhập</a></header>
-    <section className="login-message"><div><h1>Tìm xe điện &amp; Hub gần bạn trong vài giây</h1><p>Tra cứu xe, giữ chỗ 15 phút và trả xe dễ dàng trong khu đô thị ĐHQG-HCM.</p></div><WelcomeArt /></section>
+    <header className="login-header"><Brand /></header>
+    <section className="login-message"><div><h1>Di chuyển bằng xe điện tại ĐHQG</h1><p>Tìm xe dùng chung, đặt chỗ đỗ và lên lịch sạc tại các Hub trong khu đô thị.</p></div><WelcomeArt /></section>
     <section className="login-panel" aria-labelledby="login-heading"><div className="login-panel-inner">
-      <div><h2 id="login-heading" tabIndex={-1}>Đăng nhập</h2><p className="muted">Chọn tài khoản để vào hệ thống.</p></div>
-      <div className="stack" aria-label="Tài khoản demo">
+      <div><h2 id="login-heading" tabIndex={-1}>Đăng nhập</h2><p className="muted">Chọn tài khoản demo để dùng thử.</p></div>
+      <div className="stack" role="group" aria-label="Tài khoản demo">
         {accounts.map((entry) => <button className="demo-choice" key={entry.id} type="button" aria-pressed={userId===entry.id} onClick={() => { setUserId(entry.id); setPassword('demo'); }}>
-          <span>{entry.name}</span><span className="small">{entry.id}</span>
+          <Icon name={entry.id === 'OPERATOR_A' ? 'dashboard' : 'bike'} /><span>{entry.name}</span>
         </button>)}
       </div>
       <form className="stack" onSubmit={(event) => { void login(event); }}>
-        <label className="field"><span>Tài khoản</span><input required name="username" autoComplete="username" value={userId} onChange={(event) => setUserId(event.target.value)} /></label>
-        <label className="field"><span>Mật khẩu</span><input required name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        <details className="disclosure">
+          <summary>Nhập tài khoản và mật khẩu</summary>
+          <div className="stack">
+            <label className="field"><span>Tài khoản</span><input name="username" autoComplete="username" value={userId} onChange={(event) => setUserId(event.target.value)} /></label>
+            <label className="field"><span>Mật khẩu</span><input name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          </div>
+        </details>
         <Feedback feedback={{ kind:'error',text:error }} />
-        <Button type="submit" tone="primary" disabled={pending}>{pending ? 'Đang đăng nhập…' : 'Vào hệ thống'}</Button>
+        <Button type="submit" tone="primary" disabled={pending || !userId.trim() || !password}>{pending ? 'Đang đăng nhập…' : 'Vào hệ thống'}</Button>
       </form>
     </div></section>
   </main>;
@@ -159,7 +164,7 @@ function Workspace({ account, onLogout }: { account:Account; onLogout:()=>void }
     case 'map':content=<StudentMap {...props} onBooked={() => navigate('rides')} />;break;
     case 'rides':content=<StudentRides {...props} onMap={() => navigate('map')} />;break;
     case 'parking':content=<StudentParking {...props} />;break;
-    case 'charging':content=<StudentCharging {...props} />;break;
+    case 'charging':content=<StudentCharging {...props} onParking={() => navigate('parking')} />;break;
     case 'history':content=<StudentHistory {...props} />;break;
     case 'overview':content=<OperatorOverview {...props} alerts={alerts.data ?? []} selectedHub={focusHub} onSelectHub={setFocusHub} onAlerts={() => navigate('alerts')} />;break;
     case 'alerts':content=<OperatorAlerts {...props} />;break;
@@ -196,8 +201,9 @@ function Workspace({ account, onLogout }: { account:Account; onLogout:()=>void }
         </div>
       </header>
       <main className={`workspace workspace-${page}`} id="workspace" tabIndex={-1}>
-        {!operator && <div className={`page-heading ${page === 'map' ? 'map-page-heading' : ''}`}><div>
-          <h1 id="page-title" tabIndex={-1}>{activeLink.label}</h1><p className="page-description">{activeLink.description}</p>
+        {!operator && <div className="page-heading"><div>
+          <h1 id="page-title" tabIndex={-1}>{activeLink.label}</h1>
+          {activeLink.description && <p className="page-description">{activeLink.description}</p>}
         </div></div>}
         {health.error && <Feedback feedback={{kind:'error',text:health.error}}/>}
         {logoutError && <Feedback feedback={{kind:'error',text:logoutError}}/>}

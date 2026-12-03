@@ -64,7 +64,7 @@ test('student uses device confirmation, changes destination, receives invoice, a
     await page.getByLabel('Đổi hub trả xe',{exact:true}).selectOption('H_BK');
     await page.getByRole('button',{name:'Đổi điểm trả'}).click();
     await expect(page.getByText('Đã đổi hub trả xe.')).toBeVisible();
-    await expect(page.getByText(/Bách Khoa · H_BK-S/)).toBeVisible();
+    await expect(page.getByText(/H_BK-S\d+/)).toBeVisible();
     await capture(page,'04-student-active-trip');
 
     await console.getByRole('button',{name:'Bật ACK tự động'}).click();
@@ -149,7 +149,14 @@ test('student books private parking and schedules charging',async ({ page,browse
 test('operator checks overview, redistributes one vehicle, handles incident, and runs a what-if scenario', async ({ page }) => {
   await login(page,'operator');
   await reset(page);
-  await expect(page.getByRole('heading',{name:'Ga Metro',exact:true})).toBeVisible();
+  const hubNames = ['Ga Metro ĐHQG','Ký túc xá Khu A','Ký túc xá Khu B','Trường Đại học Bách khoa – ĐHQG TP.HCM','Trường Đại học Quốc tế','Trường Đại học Khoa học Tự nhiên'];
+  const hubPicker = page.getByLabel('Chọn Hub trên bản đồ');
+  await expect(hubPicker.locator('option')).toHaveText(['Tất cả Hub',...hubNames]);
+  await hubPicker.selectOption('H_KTX_B');
+  await expect(page.locator('iframe[title="Google Maps - Ký túc xá Khu B"]')).toHaveCount(1);
+  const mapTitle = await page.getByRole('heading',{name:'Bản đồ các Hub'}).boundingBox();
+  expect(mapTitle?.height).toBeLessThan(40);
+  await expect(page.getByText(/\/90 chỗ đang dùng/)).toBeVisible();
   await capture(page,'09-operator-overview');
 
   await nav(page,'Điều khiển demo');
@@ -217,29 +224,33 @@ test('operator checks overview, redistributes one vehicle, handles incident, and
   await nav(page,'Mô phỏng What-if');
   await page.getByRole('button',{name:'Tạo kịch bản mới',exact:true}).click();
   await page.getByLabel('Tên kịch bản').fill('Tăng nhu cầu 25% từ Ga Metro');
-  await page.getByRole('checkbox',{name:'Ga Metro',exact:true}).check();
-  await page.getByRole('checkbox',{name:'Ký túc xá',exact:true}).check();
+  for (const name of ['Ga Metro ĐHQG','Ký túc xá Khu A','Ký túc xá Khu B','Trường Đại học Bách khoa – ĐHQG TP.HCM','Trường Đại học Quốc tế','Trường Đại học Khoa học Tự nhiên']) {
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  }
+  await expect(page.getByLabel('Giờ bắt đầu')).toBeHidden();
+  await page.getByText('Tùy chọn mô phỏng',{exact:true}).click();
   await expect(page.getByLabel('Giờ bắt đầu')).toBeVisible();
   await expect(page.getByLabel('Giờ kết thúc')).toBeVisible();
   await page.getByLabel('Thay đổi nhu cầu sử dụng (%)',{exact:true}).fill('25');
   await page.getByLabel('Tỷ lệ cổng sạc khả dụng (%)').fill('80');
-  await page.getByLabel('Số chỗ đỗ không khả dụng tại Ga Metro').fill('2');
-  await page.getByLabel('Số chỗ đỗ không khả dụng tại Ký túc xá').fill('1');
+  await page.getByLabel('Số chỗ đỗ không khả dụng tại Ga Metro ĐHQG').fill('2');
+  await page.getByLabel('Số chỗ đỗ không khả dụng tại Ký túc xá Khu A').fill('1');
   const saveScenario = page.getByRole('button',{name:'Lưu kịch bản'});
   const scenarioTable = page.getByRole('table',{name:'Kịch bản mô phỏng'});
   const firstScenario = scenarioTable.getByRole('row').filter({hasText:'SC-001'});
   await saveScenario.click();
   await expect(firstScenario).toContainText('Tăng nhu cầu 25% từ Ga Metro');
   await firstScenario.getByRole('button',{name:'Chỉnh sửa'}).click();
+  await page.getByText('Tùy chọn mô phỏng',{exact:true}).click();
   await expect(page.getByLabel('Tỷ lệ cổng sạc khả dụng (%)')).toHaveValue('80');
-  await expect(page.getByLabel('Số chỗ đỗ không khả dụng tại Ga Metro')).toHaveValue('2');
-  await expect(page.getByLabel('Số chỗ đỗ không khả dụng tại Ký túc xá')).toHaveValue('1');
+  await expect(page.getByLabel('Số chỗ đỗ không khả dụng tại Ga Metro ĐHQG')).toHaveValue('2');
+  await expect(page.getByLabel('Số chỗ đỗ không khả dụng tại Ký túc xá Khu A')).toHaveValue('1');
   await page.getByLabel('Tên kịch bản').fill('Tăng nhu cầu ở hai Hub');
   await saveScenario.click();
   await expect(firstScenario).toContainText('Tăng nhu cầu ở hai Hub');
   await page.getByRole('button',{name:'Tạo kịch bản mới',exact:true}).click();
   await page.getByLabel('Tên kịch bản').fill('Chỉ mô phỏng Ga Metro');
-  await page.getByRole('checkbox',{name:'Ga Metro',exact:true}).check();
+  await page.getByRole('checkbox',{name:'Ga Metro ĐHQG',exact:true}).check();
   await saveScenario.click();
   await expect(scenarioTable.getByRole('row').filter({hasText:'SC-002'})).toContainText('Chỉ mô phỏng Ga Metro');
   await firstScenario.getByRole('button',{name:'Chạy mô phỏng'}).click();
@@ -280,6 +291,10 @@ test('operator previews and applies a feasible schedule from waiting requests', 
 test('student navigation is keyboard accessible and reflows on a phone', async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await login(page,'student');
+  await page.getByLabel('Hub nhận xe',{exact:true}).selectOption('H_KTX_B');
+  await expect(page.getByRole('heading',{name:'Xe tại Ký túc xá Khu B'})).toBeVisible();
+  await expect(page.getByRole('table',{name:'Các xe ở hub'})).toContainText('EV-13');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const link = page.getByRole('navigation',{name:'Điều hướng sinh viên'}).getByRole('button',{name:'Đỗ xe cá nhân',exact:true});
   await link.focus();
   await page.keyboard.press('Enter');

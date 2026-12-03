@@ -677,9 +677,9 @@ function dailyScenarioWindow(now: number, startTime: string | null | undefined, 
 function configured(tx: Tx, raw: Input, previous?: ScenarioConfig): ScenarioConfig {
   const { state, now } = tx;
   const ids = raw.hubIds;
-  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 3 || new Set(ids).size !== ids.length ||
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > state.hubs.length || new Set(ids).size !== ids.length ||
       !ids.every(id => typeof id === 'string' && state.hubs.some(hub => hub.id === id)))
-    fail(400, 'INVALID_HUBS', 'Chọn 1 đến 3 Hub đang tồn tại.');
+    fail(400, 'INVALID_HUBS', `Chọn từ 1 đến ${state.hubs.length} Hub đang tồn tại, không trùng nhau.`);
   const startTime = scenarioTime(raw, 'startTime', 'Giờ bắt đầu');
   const endTime = scenarioTime(raw, 'endTime', 'Giờ kết thúc');
   let durationMinutes: number;

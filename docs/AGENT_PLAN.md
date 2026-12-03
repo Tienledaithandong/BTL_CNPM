@@ -6,7 +6,7 @@ Rà soát ngày 23/11/2026 tại commit `dc1bb01` trên `main`. Dùng [PRD](PRD.
 
 ## Repo đang ở đâu
 
-- **G0–G1 · Nền tảng đã chạy.** React/Vite, Fastify, đăng nhập hai vai trò, seed 3 Hub, 12 xe dùng chung, 45 chỗ và 6 cổng. Store tuần tự hóa ghi, kiểm version, lưu kết quả retry, duy trì snapshot chính/dự phòng có checksum. Có kiểm thử tranh tài nguyên, lỗi ghi, restart và ACK. Còn một nhánh đối soát Recovery cần xử lý ở gói 1. Nguồn chính là `src/api/store.ts`, `src/api/app.ts` và `tests/core.test.ts`.
+- **G0–G1 · Nền tảng đã chạy.** React/Vite, Fastify, đăng nhập hai vai trò, seed 6 Hub, 18 xe dùng chung, 90 chỗ và 12 cổng (mở rộng từ fixture ban đầu 3 Hub/12 xe/45 chỗ/6 cổng). Store tuần tự hóa ghi, kiểm version, lưu kết quả retry, duy trì snapshot chính/dự phòng có checksum. Có kiểm thử tranh tài nguyên, lỗi ghi, restart và ACK. Còn một nhánh đối soát Recovery cần xử lý ở gói 1. Nguồn chính là `src/api/store.ts`, `src/api/app.ts` và `tests/core.test.ts`.
 - **G2 · UC01–06 đã có luồng xuyên suốt.** Student lọc xe, đặt xe cùng chỗ trả, nhận bằng token và ACK, đổi đích, trả và xem hóa đơn. Đã kiểm hai người tranh xe, đổi đích thất bại giữ chỗ cũ, ACK muộn và trả lặp. Nguồn chính là `src/api/m1.ts`, `src/web/student.tsx` và `tests/browser/flows.spec.ts`.
 - **G3 · UC07–09 đã có nghiệp vụ và UI.** Sạc xe vừa trả, đặt đỗ lặp, bỏ qua buổi xung đột, vào/rời chỗ, ước lượng năng lượng, đặt lịch sạc và giữ công suất khi chờ ACK dừng. Test API kiểm hai phiên 2 kW tranh Hub giới hạn 3 kW. Bằng chứng trình duyệt cho nhánh chọn phương án thay thế còn thiếu. Xem `src/api/m2.ts` và `tests/m2.test.ts`.
 - **G4 · UC10–13 đã có luồng Operator.** Dashboard theo Hub, heartbeat, mở/tiếp nhận/đóng cảnh báo, báo sự cố, cô lập/khôi phục và điều phối từng xe với chỗ đích. Có ca API cho ngưỡng 89→90→85→84%, thiếu chỗ khi xác nhận lệnh và sự cố item đang đi. Xem `src/web/operator.tsx`, `src/api/m2.ts`, `src/api/m3.ts`.
@@ -19,7 +19,7 @@ Windows, Node 24.15.0, npm 11.12.1, Edge, CPU i5-1240P, RAM 15,7 GiB. Đã cài 
 
 - Q02 có 5 lần đổi pin. Lâu nhất **258,4 ms** từ gửi HTTP đến UI hiển thị, trong ngưỡng 2 giây.
 - Q03 có 120 lượt đọc tuần tự trên bốn route sau warm-up. **p95 2,4 ms**, trong ngưỡng 1 giây cho mẫu này.
-- Q04 chạy What-if 3 Hub, 6 giờ. Từ gửi yêu cầu đến quan sát trạng thái Completed là **489,9 ms**, trong ngưỡng 5 giây.
+- Q04 ghi nhận trước đây chạy What-if 3 Hub, 6 giờ; cần đo lại theo seed hiện tại 6 Hub trước khi kết luận cho cấu hình mới. Từ gửi yêu cầu đến quan sát trạng thái Completed là **489,9 ms**, trong ngưỡng 5 giây.
 
 Q03–Q04 dùng `tools/measure.ts` trong thư mục tạm để giữ số đo gốc của máy bàn giao. Sau khi cả bảy ca Edge báo đạt, Playwright vẫn đợi web server test thoát trên Windows. Lần rà soát này đã dừng riêng tiến trình server test để runner kết thúc với mã 0. Gói 4 cần kiểm lại bước dọn tiến trình trên máy demo. Kết quả tự động và đo trên checkout này cần đi cùng buổi kiểm thử tay theo Definition of Done của PRD.
 

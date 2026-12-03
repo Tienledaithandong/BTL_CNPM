@@ -308,6 +308,26 @@ test('scenario codes increase on successful creates across concurrent writes and
   assert.equal((await write<Scenario>(store, 'POST ' + scenarios, { name:'Ba', config })).id, 'SC-003');
 });
 
+test('What-if accepts all six seeded Hubs and captures every Hub resource', async t => {
+  const store = await fixture(t);
+  const hubIds = store.snapshot().hubs.map(hub => hub.id);
+  assert.deepEqual(new Set(hubIds), new Set(['H_METRO', 'H_KTX', 'H_KTX_B', 'H_BK', 'H_IU', 'H_KHTN']));
+  const scenario = await write<Scenario>(store, 'POST ' + scenarios, {
+    name: 'Toàn mạng lưới sáu Hub', config: { hubIds, durationMinutes: 60, tripDemandPct: 20, blockedSlotsByHub: { H_KTX_B: 1 } },
+  });
+  assert.deepEqual(scenario.config.hubIds, hubIds);
+  const view = await write<Run>(store, 'POST ' + scenarios + '/:id/runs', { id: scenario.id, version: scenario.version });
+  const run = store.snapshot().runs.find(item => item.id === view.id)!;
+  const captured = run.input as { network: SimulationNetwork; config: SimulationConfig };
+  assert.deepEqual(new Set(captured.network.hubs.map(hub => hub.id)), new Set(hubIds));
+  assert.equal(captured.network.hubs.length, 6);
+  assert.equal(captured.network.slots.length, 90);
+  assert.equal(captured.network.ports.length, 12);
+  await assert.rejects(write(store, 'POST ' + scenarios, {
+    name: 'Trùng Hub', config: { hubIds: [...hubIds, 'H_METRO'] },
+  }), isCode('INVALID_HUBS'));
+});
+
 test('scenario windows use Vietnam time and capture per-Hub resource changes', async t => {
   const store = await fixture(t);
   const config = { hubIds:['H_METRO','H_KTX'], startTime:'19:30', endTime:'20:02',

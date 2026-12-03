@@ -3,30 +3,60 @@
   "hubs": [
     {
       "id": "H_METRO",
-      "name": "Ga Metro",
+      "name": "Ga Metro ĐHQG",
       "location": {
-        "lat": 10.8758,
-        "lng": 106.8042
+        "lat": 10.86639,
+        "lng": 106.80111
       },
       "powerLimitKW": 3,
       "lastSeenAt": 0
     },
     {
       "id": "H_KTX",
-      "name": "Ký túc xá",
+      "name": "Ký túc xá Khu A",
       "location": {
-        "lat": 10.8786,
-        "lng": 106.8031
+        "lat": 10.8782097,
+        "lng": 106.8062384
+      },
+      "powerLimitKW": 3,
+      "lastSeenAt": 0
+    },
+    {
+      "id": "H_KTX_B",
+      "name": "Ký túc xá Khu B",
+      "location": {
+        "lat": 10.8821432,
+        "lng": 106.7825645
       },
       "powerLimitKW": 3,
       "lastSeenAt": 0
     },
     {
       "id": "H_BK",
-      "name": "Bách Khoa",
+      "name": "Trường Đại học Bách khoa – ĐHQG TP.HCM",
       "location": {
-        "lat": 10.8803,
-        "lng": 106.8053
+        "lat": 10.8811139,
+        "lng": 106.8060415
+      },
+      "powerLimitKW": 3,
+      "lastSeenAt": 0
+    },
+    {
+      "id": "H_IU",
+      "name": "Trường Đại học Quốc tế",
+      "location": {
+        "lat": 10.8778839,
+        "lng": 106.8015666
+      },
+      "powerLimitKW": 3,
+      "lastSeenAt": 0
+    },
+    {
+      "id": "H_KHTN",
+      "name": "Trường Đại học Khoa học Tự nhiên",
+      "location": {
+        "lat": 10.8762276,
+        "lng": 106.7968525
       },
       "powerLimitKW": 3,
       "lastSeenAt": 0
@@ -203,6 +233,96 @@
       "type": "Xe máy điện",
       "hubId": "H_BK",
       "slotId": "H_BK-S02",
+      "batteryPercent": 65,
+      "observedAt": 0,
+      "sequence": 0,
+      "healthStatus": "OK",
+      "mobilityStatus": "Available",
+      "allocationOwner": null,
+      "connectorType": "TYPE2",
+      "capacityKWh": 4,
+      "version": 1
+    },
+    {
+      "id": "EV-13",
+      "type": "Xe đạp điện",
+      "hubId": "H_KTX_B",
+      "slotId": "H_KTX_B-S01",
+      "batteryPercent": 90,
+      "observedAt": 0,
+      "sequence": 0,
+      "healthStatus": "OK",
+      "mobilityStatus": "Available",
+      "allocationOwner": null,
+      "connectorType": "TYPE2",
+      "capacityKWh": 4,
+      "version": 1
+    },
+    {
+      "id": "EV-14",
+      "type": "Xe máy điện",
+      "hubId": "H_KTX_B",
+      "slotId": "H_KTX_B-S02",
+      "batteryPercent": 65,
+      "observedAt": 0,
+      "sequence": 0,
+      "healthStatus": "OK",
+      "mobilityStatus": "Available",
+      "allocationOwner": null,
+      "connectorType": "TYPE2",
+      "capacityKWh": 4,
+      "version": 1
+    },
+    {
+      "id": "EV-15",
+      "type": "Xe đạp điện",
+      "hubId": "H_IU",
+      "slotId": "H_IU-S01",
+      "batteryPercent": 90,
+      "observedAt": 0,
+      "sequence": 0,
+      "healthStatus": "OK",
+      "mobilityStatus": "Available",
+      "allocationOwner": null,
+      "connectorType": "TYPE2",
+      "capacityKWh": 4,
+      "version": 1
+    },
+    {
+      "id": "EV-16",
+      "type": "Xe máy điện",
+      "hubId": "H_IU",
+      "slotId": "H_IU-S02",
+      "batteryPercent": 65,
+      "observedAt": 0,
+      "sequence": 0,
+      "healthStatus": "OK",
+      "mobilityStatus": "Available",
+      "allocationOwner": null,
+      "connectorType": "TYPE2",
+      "capacityKWh": 4,
+      "version": 1
+    },
+    {
+      "id": "EV-17",
+      "type": "Xe đạp điện",
+      "hubId": "H_KHTN",
+      "slotId": "H_KHTN-S01",
+      "batteryPercent": 90,
+      "observedAt": 0,
+      "sequence": 0,
+      "healthStatus": "OK",
+      "mobilityStatus": "Available",
+      "allocationOwner": null,
+      "connectorType": "TYPE2",
+      "capacityKWh": 4,
+      "version": 1
+    },
+    {
+      "id": "EV-18",
+      "type": "Xe máy điện",
+      "hubId": "H_KHTN",
+      "slotId": "H_KHTN-S02",
       "batteryPercent": 65,
       "observedAt": 0,
       "sequence": 0,
@@ -426,6 +546,111 @@
       "blocked": false
     },
     {
+      "id": "H_KTX_B-S01",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": "EV-13",
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S02",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": "EV-14",
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S03",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S04",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S05",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S06",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S07",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S08",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S09",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S10",
+      "hubId": "H_KTX_B",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S11",
+      "hubId": "H_KTX_B",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S12",
+      "hubId": "H_KTX_B",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S13",
+      "hubId": "H_KTX_B",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S14",
+      "hubId": "H_KTX_B",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KTX_B-S15",
+      "hubId": "H_KTX_B",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
       "id": "H_BK-S01",
       "hubId": "H_BK",
       "type": "SHARED",
@@ -529,6 +754,216 @@
       "type": "PRIVATE",
       "vehicleId": null,
       "blocked": false
+    },
+    {
+      "id": "H_IU-S01",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": "EV-15",
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S02",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": "EV-16",
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S03",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S04",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S05",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S06",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S07",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S08",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S09",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S10",
+      "hubId": "H_IU",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S11",
+      "hubId": "H_IU",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S12",
+      "hubId": "H_IU",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S13",
+      "hubId": "H_IU",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S14",
+      "hubId": "H_IU",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_IU-S15",
+      "hubId": "H_IU",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S01",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": "EV-17",
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S02",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": "EV-18",
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S03",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S04",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S05",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S06",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S07",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S08",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S09",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S10",
+      "hubId": "H_KHTN",
+      "type": "SHARED",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S11",
+      "hubId": "H_KHTN",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S12",
+      "hubId": "H_KHTN",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S13",
+      "hubId": "H_KHTN",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S14",
+      "hubId": "H_KHTN",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
+    },
+    {
+      "id": "H_KHTN-S15",
+      "hubId": "H_KHTN",
+      "type": "PRIVATE",
+      "vehicleId": null,
+      "blocked": false
     }
   ],
   "points": [
@@ -569,6 +1004,24 @@
       "powered": false
     },
     {
+      "id": "H_KTX_B-C1",
+      "hubId": "H_KTX_B",
+      "connectorType": "TYPE2",
+      "ratedKW": 2,
+      "blocked": false,
+      "pluggedVehicleId": null,
+      "powered": false
+    },
+    {
+      "id": "H_KTX_B-C2",
+      "hubId": "H_KTX_B",
+      "connectorType": "TYPE2",
+      "ratedKW": 2,
+      "blocked": false,
+      "pluggedVehicleId": null,
+      "powered": false
+    },
+    {
       "id": "H_BK-C1",
       "hubId": "H_BK",
       "connectorType": "TYPE2",
@@ -580,6 +1033,42 @@
     {
       "id": "H_BK-C2",
       "hubId": "H_BK",
+      "connectorType": "TYPE2",
+      "ratedKW": 2,
+      "blocked": false,
+      "pluggedVehicleId": null,
+      "powered": false
+    },
+    {
+      "id": "H_IU-C1",
+      "hubId": "H_IU",
+      "connectorType": "TYPE2",
+      "ratedKW": 2,
+      "blocked": false,
+      "pluggedVehicleId": null,
+      "powered": false
+    },
+    {
+      "id": "H_IU-C2",
+      "hubId": "H_IU",
+      "connectorType": "TYPE2",
+      "ratedKW": 2,
+      "blocked": false,
+      "pluggedVehicleId": null,
+      "powered": false
+    },
+    {
+      "id": "H_KHTN-C1",
+      "hubId": "H_KHTN",
+      "connectorType": "TYPE2",
+      "ratedKW": 2,
+      "blocked": false,
+      "pluggedVehicleId": null,
+      "powered": false
+    },
+    {
+      "id": "H_KHTN-C2",
+      "hubId": "H_KHTN",
       "connectorType": "TYPE2",
       "ratedKW": 2,
       "blocked": false,

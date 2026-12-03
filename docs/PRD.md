@@ -257,7 +257,7 @@ Nếu repo/tài liệu nguồn có công thức phí, dùng lại. Khi chưa có
 
 ### 7.3. Thuật toán What-if đề xuất để có thể hiện thực
 
-Đây là mô hình bổ sung cho MVP, chưa phải thuật toán đã được xác nhận trong S2. Mô hình chạy bước thời gian 5 phút, tối đa 6 giờ, trên 3 Hub seed. Giới hạn này cấu hình được và dùng để giữ thời gian chạy kiểm soát được.
+Đây là mô hình bổ sung cho MVP, chưa phải thuật toán đã được xác nhận trong S2. Mô hình chạy bước thời gian 5 phút, tối đa 6 giờ, trên một hoặc nhiều Hub trong sáu Hub seed (tối đa toàn bộ mạng lưới). Các giới hạn này cấu hình được và dùng để giữ thời gian chạy kiểm soát được.
 
 1. Capture mạng lưới và các lịch đang hiệu lực với stateVersion. Sao chép độc lập thành baseline và scenario. Tạo một luồng nhu cầu xác định từ seed, gồm lượt thuê (Hub nguồn/đích/thời điểm/thời lượng) và yêu cầu sạc (Hub/kWh/giờ đến). Cùng các demand ID cơ sở ở cả hai nhánh.
 2. Scenario áp dụng tỷ lệ nhu cầu bằng phép lấy mẫu theo hash(seed,demandId) và thêm demand có ID xác định khi tỷ lệ tăng. Chọn cổng/slot bị vô hiệu hóa theo ID đã sắp xếp, áp dụng và ghi cách làm tròn. Dữ liệu phát sinh ổn định khi chạy lại.
@@ -367,8 +367,8 @@ Bộ dữ liệu dưới đây là fixture mới đề xuất, liên kết ID nh
 | Nhóm | Dữ liệu |
 |---|---|
 | Người dùng | STUDENT_A, STUDENT_B, OPERATOR_A |
-| Hub | H_METRO, H_KTX, H_BK; mỗi Hub 10 slot SHARED, 5 slot PRIVATE |
-| Xe dùng chung | 12 xe phân bố 6/4/2; pin rải 15%, 25%, 65%, 90%; health/trạng thái phù hợp |
+| Hub | H_METRO, H_KTX, H_KTX_B, H_BK, H_IU, H_KHTN; mỗi Hub 10 slot SHARED, 5 slot PRIVATE |
+| Xe dùng chung | 18 xe: 12 xe cũ giữ ID/vị trí, ba Hub mới mỗi Hub 2 xe; pin rải 15%, 25%, 65%, 90%; health/trạng thái phù hợp |
 | Xe cá nhân | PV_A thuộc STUDENT_A, PV_B thuộc STUDENT_B; dung lượng 4 kWh, connector phù hợp |
 | Cổng sạc | Mỗi Hub 2 cổng 2 kW, powerLimitKW=3 để kiểm xung đột công suất |
 | Slot/cổng hiện tại | Mọi xe đỗ có slot tương ứng, phiên đang chạy có cổng và power allocation |
@@ -387,7 +387,7 @@ Các mục tiêu sau là tiêu chí kỹ thuật đề xuất cho bộ seed nh�
 | Q01 | 20 yêu cầu đồng thời tranh tài nguyên cuối vẫn giữ bất biến | Test API concurrent và kiểm snapshot |
 | Q02 | Sự kiện đã commit xuất hiện ở client đang kết nối trong ≤2 giây | Đo commit timestamp đến UI trên localhost |
 | Q03 | Các API thông thường p95 ≤1 giây trên seed, mẫu tối thiểu 100 request | Ghi cấu hình máy và số mẫu, báo kết quả |
-| Q04 | What-if 3 Hub, 6 giờ kết thúc ≤5 giây trên máy demo | Chạy fixture xác định; báo thời gian |
+| Q04 | What-if 6 Hub, 6 giờ kết thúc ≤5 giây trên máy demo | Chạy fixture xác định; báo thời gian |
 | Q05 | Snapshot phục hồi được và UI hiển thị chế độ phục hồi | Test restart, snapshot lỗi, backup lỗi |
 | Q06 | Student không đọc/sửa tài nguyên riêng của Student khác và route Operator | Test quyền/owner cho REST và dữ liệu WS |
 | Q07 | Trình duyệt reconnect tải lại trạng thái nhất quán | Ngắt WS, tạo giao dịch rồi nối lại |
@@ -500,7 +500,7 @@ Công cụ/model dùng, thời gian hoặc giai đoạn, task AI hỗ trợ, m�
 | Phí | Dùng công thức hiện có nếu tìm thấy; mức mặc định §7 là dữ liệu demo |
 | Chính sách quá tải | Giữ chặn đặt đỗ khi cảnh báo đỗ mở theo S2; đồng bộ với capacity và quy tắc ngưỡng |
 | Sự cố | Bảng MVP §6 cần đối chiếu đầy đủ bảng INC chuẩn khi có nguồn |
-| Giới hạn 6 giờ/3 Hub | Đề xuất cấu hình chạy demo, mở rộng sau khi đo |
+| Giới hạn 6 giờ/6 Hub | Đề xuất cấu hình chạy demo, mở rộng sau khi đo |
 | Backend và frontend | Sửa mô tả S2 để khớp stack đã chốt trong S3 |
 | UC04 | Đồng bộ đặc tả cũ với đổi hold nguyên tử và giữ hold cũ khi lỗi |
 | Deadline, repo và phiên bản thư viện | Chưa xác nhận; kiểm ở G0 |
